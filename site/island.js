@@ -6,6 +6,9 @@ const mats = new Map();
 const mat = (c, o = {}) => { const k = c + JSON.stringify(o); if (!mats.has(k)) mats.set(k, new THREE.MeshStandardMaterial({ color: c, roughness: 0.82, ...o })); return mats.get(k); };
 const ease = (x) => x * x * (3 - 2 * x), clamp = (x) => Math.min(1, Math.max(0, x));
 
+// The two barriers along the road, and how much room the truck needs: in front of its nose to stop, behind its tail to be clear.
+const GATES = [-0.62, 2.82], NOSE = 1.1, TAIL = 0.9;
+
 /** A whole island. `aim` is the wanted state; each value moves there at its own pace, hence the domino effect. */
 export class Island {
   constructor(canvas, future) {
@@ -17,7 +20,7 @@ export class Island {
     this.s.add(sun, new THREE.HemisphereLight(future ? '#ffe3f0' : '#e6f0ff', future ? '#d0709a' : '#8fb7a0', future ? 2.1 : 1.75));
     // v: values on screen; aim: wanted values; ph: phases of the endless motions
     this.v = { wind: 1, lamp: 1, wheel: 1, pane: 1, gate: 0, truck: 0, blind: 0, tree: 0, birds: 0, swingFall: 0 };
-    this.aim = { ...this.v }; this.ph = { blade: 0, wheel: 0, route: 2.2, elapsed: 0 }; this.delays = {}; this.age = 9;
+    this.aim = { ...this.v }; this.ph = { blade: 0, wheel: 0, route: 2.2, elapsed: 0, bar0: 0, bar1: 0 }; this.delays = {}; this.age = 9;
     this.island = new THREE.Group(); this.s.add(this.island); this.build();
   }
   box(p, l, h, d, c, x, y, z, r = 0.08, o) { const m = new THREE.Mesh(new RoundedBoxGeometry(l, h, d, 3, Math.min(r, l / 2.01, h / 2.01, d / 2.01)), o?.isMaterial ? o : mat(c, o)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; p.add(m); return m; }
@@ -34,7 +37,7 @@ export class Island {
     this.box(G, 6.1, 0.06, 1.25, C.route, -3.05, 0.02, 2.1, 0.03); this.box(G, 4.0, 0.06, 1.25, C.route, 4.1, 0.02, 2.1, 0.03);
     const bridge = group(1.1, 0, 2.1); this.box(bridge, 2.9, 0.16, 1.4, C.coral, 0, 0.09, 0, 0.06);
     for (const z of [-0.68, 0.68]) { this.box(bridge, 2.9, 0.1, 0.1, C.white, 0, 0.58, z, 0.04); for (let i = -2; i <= 2; i++) this.box(bridge, 0.1, 0.5, 0.1, C.white, i * 0.66, 0.36, z, 0.04); }
-    this.gates = [-0.62, 2.82].map((x, i) => { const g = group(x, 0, 1.35); this.box(g, 0.2, 0.9, 0.2, C.ink, 0, 0.45, 0, 0.05); const b = group(0, 0.82, 0, g); for (let k = 0; k < 5; k++) this.box(b, 0.13, 0.15, 0.3, k % 2 ? C.white : C.coral, 0, 0, 0.18 + k * 0.3, 0.03); return b; });
+    this.gates = GATES.map((x) => { const g = group(x, 0, 1.35); this.box(g, 0.2, 0.9, 0.2, C.ink, 0, 0.45, 0, 0.05); const b = group(0, 0.82, 0, g); for (let k = 0; k < 5; k++) this.box(b, 0.13, 0.15, 0.3, k % 2 ? C.white : C.coral, 0, 0, 0.18 + k * 0.3, 0.03); return b; });
     // The wind turbine
     const e = group(-4.7, 0, -2.9); this.ball(e, 1.0, C.grass2, 0, -0.35, 0); this.cylinder(e, 0.1, 0.22, 4.4, C.white, 0, 2.6, 0); this.box(e, 0.42, 0.42, 0.85, C.white, 0, 4.85, 0.1, 0.18);
     this.rotor = group(0, 4.85, 0.62, e); this.cylinder(this.rotor, 0.19, 0.19, 0.2, C.violet, 0, 0, 0).rotation.x = Math.PI / 2;
@@ -81,16 +84,19 @@ export class Island {
     const v = this.v, p = this.ph, speeds = { wind: 1.3, pane: 6, lamp: 6, wheel: 1.4, gate: 2.2, truck: 9, blind: 1.7, tree: 1.15, birds: 0.8, swingFall: 2 }; this.age += dt;
     for (const k in v) { const c = this.aim[k]; if (reduced) { v[k] = c; continue; } if (this.age < (this.delays[k] ?? 0)) continue; const d = speeds[k] * dt; v[k] = Math.abs(c - v[k]) <= d ? c : v[k] + Math.sign(c - v[k]) * d; }
     if (!reduced) { p.elapsed += dt; p.blade += dt * 2.6 * v.wind; p.wheel += dt * 0.42 * v.wheel; }
-    // The truck goes back and forth; when the bridge is closed, it stops in front of it.
-    const L = 9.6, pos = p.route % (2 * L), outbound = pos < L, x0 = -4.8 + (outbound ? pos : 2 * L - pos), ahead = outbound ? x0 < -1.5 : x0 > 3.75, onBridge = !ahead && (outbound ? x0 < 1.9 : x0 > 0.3);
-    let vc = 1.25; if (v.truck > 0.5) { const remaining = outbound ? -1.35 - x0 : x0 - 3.6; if (ahead && !onBridge) vc = Math.min(vc, Math.max(0, remaining * 1.6)); }
+    // The truck goes back and forth. When the bridge closes, it stops at the next barrier ahead, wherever it is.
+    const L = 9.6, pos = p.route % (2 * L), outbound = pos < L, x0 = -4.8 + (outbound ? pos : 2 * L - pos);
+    const ahead = GATES.map((g) => (outbound ? g - x0 : x0 - g)), under = ahead.map((d) => d < NOSE - 0.01 && d > -TAIL);
+    // A barrier never comes down on the truck: it waits until the truck is clear.
+    GATES.forEach((_, i) => { const k = `bar${i}`, down = v.gate > p[k]; if (down && under[i]) return; const d = reduced ? 1 : 2.2 * dt; p[k] = Math.abs(v.gate - p[k]) <= d ? v.gate : p[k] + (down ? d : -d); });
+    let vc = 1.25; ahead.forEach((d, i) => { if ((v.truck > 0 || p[`bar${i}`] > 0.3) && d >= NOSE - 0.01) vc = Math.min(vc, Math.max(0, (d - NOSE) * 2.4)); }); if (vc < 0.01) vc = 0;
     if (!reduced) p.route += dt * vc;
     this.truck.position.x = x0; const edge = Math.min(outbound ? pos : pos - L, 0.35) / 0.35; this.truck.rotation.y = outbound ? (1 - edge) * Math.PI : edge * Math.PI; if (p.route < 0.4) this.truck.rotation.y = 0;
     this.body.position.y = vc > 0.1 ? Math.sin(p.elapsed * 17) * 0.012 : Math.abs(Math.sin(p.elapsed * 5)) * 0.05; this.wheels.forEach((r) => { r.rotation.y = -p.route * 5; });
     this.truck.position.y = 0.08 + (x0 > -0.45 && x0 < 2.65 ? 0.12 : 0);
     this.rotor.rotation.z = -p.blade; this.wheel.rotation.z = p.wheel; this.cabins.forEach((n) => { n.rotation.z = -p.wheel + Math.sin(p.elapsed * 1.8) * 0.07 * v.wheel; });
     this.glass.emissiveIntensity = 1.3 * v.pane; this.bulb.emissiveIntensity = 1.6 * v.lamp; this.bulb.color.set(v.lamp > 0.5 ? '#fff1c4' : '#8d86b8');
-    this.gates.forEach((b) => { b.rotation.x = -(1 - ease(v.gate)) * 1.35; }); this.blind.scale.y = Math.max(0.03, ease(v.blind));
+    this.gates.forEach((b, i) => { b.rotation.x = -(1 - ease(p[`bar${i}`])) * 1.35; }); this.blind.scale.y = Math.max(0.03, ease(v.blind));
     const ch = v.tree * v.tree, re = v.tree > 0.86 ? Math.sin((v.tree - 0.86) / 0.14 * Math.PI) * 0.06 : 0; this.tree.rotation.set(-(ch * 1.5 - re) * 0.35, 0, -(ch * 1.42 - re) + Math.sin(p.elapsed * 0.9) * 0.012 * (1 - v.tree)); this.tree.position.y = ch * 0.25; this.stump.visible = v.tree > 0.05;
     this.swing.visible = v.swingFall < 0.98; this.swing.rotation.x = Math.sin(p.elapsed * 1.7) * 0.34 * (1 - v.swingFall); this.swing.position.y = 2.1 - v.swingFall * v.swingFall * 1.9; this.swing.scale.setScalar(1 - 0.5 * v.swingFall);
     this.birds.forEach((o, i) => { const f = v.birds, a = p.elapsed * (0.8 + (i % 3) * 0.12) + i * 1.05, R = 1.9 + (i % 2) * 0.35, fu = f * f; o.position.set(-1.35 + Math.cos(a) * R * (1 + fu * 0.6) + fu * (3 + i), 4.0 + (i % 3) * 0.3 + Math.sin(a * 2) * 0.16 + fu * 4.5, -2.3 + Math.sin(a) * R * (1 + fu * 0.6) - fu * 3); o.rotation.y = -a - Math.PI / 2; o.scale.setScalar(Math.max(0.001, 1 - fu)); const b = Math.sin(p.elapsed * 13 + i) * 0.7; o.wings[0].rotation.x = b; o.wings[1].rotation.x = -b; });
