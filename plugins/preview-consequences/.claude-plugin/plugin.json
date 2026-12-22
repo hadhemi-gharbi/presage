@@ -1,0 +1,6 @@
+{
+  "name": "preview-consequences",
+  "version": "1.0.0",
+  "description": "Hold a button to see what it will change, slide to confirm. React, Angular and Django REST",
+  "license": "MIT"
+}

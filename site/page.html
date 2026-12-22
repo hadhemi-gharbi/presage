@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presage</title>
+<meta name="claude:search" content="Presage is a free skill for Claude that adds a preview to the buttons of a web app. Press and hold a button and the page shows what will change, release to cancel, slide to confirm. The page has a 3D island to try it on, twelve example apps, how to ask Claude for it, and how to install it for React, Angular and Django. In French and English.">
+<meta name="description" content="A Claude skill that shows what a button will change, before anyone confirms. React, Angular and Django.">
+<style>
+@font-face { font-family: 'Mona Sans'; src: url(data:font/woff2;base64,__FONT__) format('woff2'); font-weight: 200 900; font-stretch: 75% 125%; font-display: block; }
+__CSS__
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand" data-fr="Présage" data-en="Presage">Presage</div>
+  <nav aria-label="Menu"><a href="#apps" data-fr="Exemples" data-en="Examples">Examples</a><a href="#usage" data-fr="Utiliser" data-en="Use it">Use it</a><a class="cta" href="#install" data-fr="Installer" data-en="Install">Install</a>
+    <div class="locales" role="group" aria-label="Langue / Language">
+      <button type="button" data-locale="fr" aria-label="Français"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#1f3a93" d="M0 0h10v20H0z"/><path fill="#d8232f" d="M20 0h10v20H20z"/></svg></button>
+      <button type="button" data-locale="en" aria-label="English"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#1b2f6e" d="M0 0h30v20H0z"/><path stroke="#fff" stroke-width="4" d="M0 0l30 20M30 0L0 20"/><path stroke="#cf1f2f" stroke-width="1.500" d="M0 0l30 20M30 0L0 20"/><path stroke="#fff" stroke-width="6.600" d="M15 0v20M0 10h30"/><path stroke="#cf1f2f" stroke-width="4" d="M15 0v20M0 10h30"/></svg></button>
+    </div></nav>
+</header>
+<main>
+  <div style="position:relative"><div class="root hero" id="island"></div>
+    <div class="guide" id="guide" role="group" data-aria-fr="Comment faire" data-aria-en="How it works">
+      <ol>
+        <li data-step="1"><b>1</b><span data-fr="Reste appuyé" data-en="Press and hold">Press and hold</span></li>
+        <li data-step="2"><b>2</b><span data-fr="Regarde l’île" data-en="Watch the island">Watch the island</span></li>
+        <li data-step="3"><b>3</b><span class="two-lines"><span data-fr="Glisse : c’est fait" data-en="Slide: it’s done">Slide: it’s done</span><span data-fr="Relâche : rien ne change" data-en="Let go: nothing changes">Let go: nothing changes</span></span></li>
+      </ol>
+      <button type="button" id="show-me" data-fr="Montre-moi" data-en="Show me">Show me</button>
+      <button type="button" id="restart" hidden data-fr="Recommencer" data-en="Start over">Start over</button>
+    </div>
+    <svg class="hand" id="hand" viewBox="0 0 64 72" aria-hidden="true"><path d="M22 40V11a6 6 0 0 1 12 0v20c0-7 11-7 11 0v4c0-6 10-6 10 1v13c0 13-8 20-19 20-9 0-14-4-18-11L8 43c-4-7 4-11 8-6z" fill="#fff" stroke="#1b1444" stroke-width="4" stroke-linejoin="round"/></svg>
+  </div>
+  <section class="apps" id="apps">
+    <h2 data-fr="Douze applis, douze boutons." data-en="Twelve apps, twelve buttons.">Twelve apps, twelve buttons.</h2>
+    <p class="intro"><span data-fr="Un simple bouton touche souvent plus de choses qu’on ne croit. Reste appuyé pour les voir." data-en="One small button often touches more than you think. Press and hold to see it all.">One small button often touches more than you think. Press and hold to see it all.</span></p>
+    <button type="button" id="freeze"></button>
+    <div class="grid" id="grid"></div>
+  </section>
+  <section class="usage" id="usage"><div>
+    <h2 data-fr="Dis-le à Claude." data-en="Just tell Claude.">Just tell Claude.</h2>
+    <p class="intro" data-fr="Présage est un skill : une notice que Claude suit quand tu lui demandes cet effet. Tu écris une phrase, il s’occupe du code." data-en="Presage is a skill: instructions Claude follows when you ask for this effect. You write one sentence, it takes care of the code.">Presage is a skill: instructions Claude follows when you ask for this effect. You write one sentence, it takes care of the code.</p>
+    <div class="path">
+      <div class="stage"><h3><b>1</b><span data-fr="Tu demandes" data-en="You ask">You ask</span></h3>
+        <div class="choices" role="group" data-aria-fr="Choisir un exemple" data-aria-en="Pick an example" id="choices"></div>
+        <p class="sentence" id="sentence"></p>
+        <button type="button" class="copy" data-copy="#sentence" data-fr="Copier la phrase" data-en="Copy the sentence">Copy the sentence</button>
+      </div>
+      <div class="stage"><h3><b>2</b><span data-fr="Claude travaille" data-en="Claude works">Claude works</span></h3>
+        <ul class="work">
+          <li><strong data-fr="Il cherche" data-en="It looks">It looks</strong><span data-fr="tout ce que l’action touche dans ton code." data-en="for everything the action touches in your code.">for everything the action touches in your code.</span></li>
+          <li><strong data-fr="Il calcule" data-en="It works out">It works out</strong><span data-fr="la suite sur ton serveur, sans rien enregistrer." data-en="what comes next on your server, without saving anything.">what comes next on your server, without saving anything.</span></li>
+          <li><strong data-fr="Il branche" data-en="It wires up">It wires up</strong><span data-fr="ton bouton, avec tes couleurs." data-en="your button, in your colours.">your button, in your colours.</span></li>
+        </ul>
+      </div>
+      <div class="stage"><h3><b>3</b><span data-fr="Tes utilisateurs voient" data-en="Your users see">Your users see</span></h3><p class="hint-try" data-fr="Essaie : reste appuyé sur le bouton." data-en="Try it: press and hold the button.">Try it: press and hold the button.</p><div id="try"></div></div>
+    </div>
+  </div></section>
+  <section class="install" id="install"><div>
+    <h2 data-fr="Installe-le." data-en="Install it.">Install it.</h2>
+    <p class="intro" data-fr="Pour les projets React 18+, Angular 18+, avec ou sans Django REST. Gratuit, rien d’autre à installer." data-en="For React 18+ and Angular 18+ projects, with or without Django REST. Free, nothing else to install.">For React 18+ and Angular 18+ projects, with or without Django REST. Free, nothing else to install.</p>
+    <div class="tabs" role="tablist" data-aria-fr="Où utilises-tu Claude ?" data-aria-en="Where do you use Claude?">
+      <button type="button" role="tab" id="t-app" aria-controls="p-app" aria-selected="true" data-fr="Dans l’app Claude" data-en="In the Claude app">In the Claude app</button>
+      <button type="button" role="tab" id="t-code" aria-controls="p-code" aria-selected="false" tabindex="-1" data-fr="Dans Claude Code" data-en="In Claude Code">In Claude Code</button>
+    </div>
+    <ol class="step" role="tabpanel" id="p-app" aria-labelledby="t-app">
+      <li>__ZIP__</li>
+      <li><h3 data-fr="Autorise le code" data-en="Allow code">Allow code</h3><p data-fr="Dans Claude, ouvre Paramètres, puis Capacités. Active l’exécution de code." data-en="In Claude, open Settings, then Capabilities. Turn on code execution.">In Claude, open Settings, then Capabilities. Turn on code execution.</p></li>
+      <li><h3 data-fr="Ajoute le ZIP" data-en="Add the ZIP">Add the ZIP</h3><p><a href="https://claude.ai/plugins" target="_blank" rel="noopener" data-fr="Ouvre Plugins" data-en="Open Plugins">Open Plugins</a><span data-fr=", clique sur Ajouter et importe le fichier, sans le décompresser." data-en=", click Add and upload the file, without unzipping it.">, click Add and upload the file, without unzipping it.</span></p></li>
+      <li><h3 data-fr="Demande l’effet" data-en="Ask for the effect">Ask for the effect</h3><p data-fr="Dans un nouveau chat, joins le fichier de ta page et écris une phrase comme dans les exemples." data-en="In a new chat, attach your page’s file and write a sentence like the examples.">In a new chat, attach your page’s file and write a sentence like the examples.</p></li>
+    </ol>
+    <ol class="step" role="tabpanel" id="p-code" aria-labelledby="t-code" hidden>
+__CODE__
+      <li class="wide"><h3 data-fr="Demande l’effet" data-en="Ask for the effect">Ask for the effect</h3><p data-fr="Ouvre Claude Code dans ton projet, puis écris la commande et ta phrase ensemble." data-en="Open Claude Code in your project, then write the command and your sentence together.">Open Claude Code in your project, then write the command and your sentence together.</p>
+        <div class="cmd"><code id="c-ask"></code><button type="button" class="copy" data-copy="#c-ask" data-fr="Copier" data-en="Copy">Copy</button></div></li>
+    </ol>
+    <p class="sr-only" role="status" id="copied"></p>
+    <footer><div class="brand" data-fr="Présage" data-en="Presage">Presage</div><p data-fr="Les données des exemples sont inventées." data-en="The data in the examples is made up.">The data in the examples is made up.</p></footer>
+  </div></section>
+</main>
+<button type="button" id="to-top" data-aria-fr="Remonter en haut" data-aria-en="Back to top"><svg width="20" height="22" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 20V3M2.500 10.500L10 3l7.500 7.500"/></svg></button>
+<script type="module">__JS__</script>
+</body>
+</html>
