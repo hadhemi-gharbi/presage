@@ -14,16 +14,16 @@ const zip = (e) => zipSync(Object.fromEntries(e), { mtime });
 
 const skill = readdirSync(folder, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => `${f.parentPath}/${f.name}`.replaceAll('\\', '/')).filter((p) => !p.includes('__pycache__')).sort().map((p) => [p.slice(folder.length + 1), readFileSync(p)]);
 const inside = (d) => skill.map(([p, c]) => [`${d}/${p}`, c]);
-const { name, version, description, license } = JSON.parse(read(`plugins/${NAME}/.claude-plugin/plugin.json`));
+const { name, version, description, author, license } = JSON.parse(read(`plugins/${NAME}/.claude-plugin/plugin.json`));
 
 rmSync(out, { recursive: true, force: true }); mkdirSync(`${out}/.well-known/agent-skills`, { recursive: true });
 
 // Claude app, and manual install: the skill folder at the root of the ZIP
 writeFileSync(`${out}/${NAME}.zip`, zip(inside(NAME)));
 // Claude Code: /plugin marketplace add <site>/marketplace.json
-const plugin = zip([['.claude-plugin/plugin.json', strToU8(json({ name, version, description, license }))], ...inside(`skills/${NAME}`)]);
+const plugin = zip([['.claude-plugin/plugin.json', strToU8(json({ name, version, description, author, license }))], ...inside(`skills/${NAME}`)]);
 writeFileSync(`${out}/plugin.zip`, plugin);
-writeFileSync(`${out}/marketplace.json`, json({ name: MARKETPLACE, description, owner: { name: 'Presage' }, plugins: [{ name, description, source: { source: 'archive', url: `${SITE}/plugin.zip`, sha256: sha256(plugin) } }] }));
+writeFileSync(`${out}/marketplace.json`, json({ name: MARKETPLACE, description, owner: author, plugins: [{ name, version, description, author, source: { source: 'archive', url: `${SITE}/plugin.zip`, sha256: sha256(plugin) } }] }));
 // Other agents: npx skills add <site>
 const archive = zip(skill);
 writeFileSync(`${out}/.well-known/agent-skills/${NAME}.zip`, archive);

@@ -2,6 +2,8 @@
 
 Press and hold a button: the page shows what will change. Let go, nothing happened. Slide, it's done.
 
+Created by [Hadhami Gharbi](https://hadhamigharbi.dev).
+
 `preview-consequences` is a skill for Claude. It replaces "Are you sure?" with a preview of the real page, in a React or Angular app, with or without Django REST.
 
 ![The preview: the turbine stops, the house goes dark](docs/preview.jpg)

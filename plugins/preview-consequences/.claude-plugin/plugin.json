@@ -1,6 +1,7 @@
 {
   "name": "preview-consequences",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Hold a button to see what it will change, slide to confirm. React, Angular and Django REST",
+  "author": { "name": "Hadhami Gharbi", "url": "https://hadhamigharbi.dev" },
   "license": "MIT"
 }

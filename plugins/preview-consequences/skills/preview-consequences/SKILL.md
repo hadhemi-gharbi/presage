@@ -1,6 +1,8 @@
 ---
 name: preview-consequences
 description: Show what an action will change before it happens. Press and hold a button and the real page previews the result (items that disappear, totals that change, people affected), release to cancel, slide to confirm. For React, Angular and Django REST. Use instead of an "Are you sure?" dialog, for delete, archive, cancel, price change, reschedule or access removal, or when someone asks for a dry run, an impact preview, or to see the consequences first.
+metadata:
+  author: Hadhami Gharbi
 ---
 
 # Presage
